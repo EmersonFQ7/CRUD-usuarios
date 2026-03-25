@@ -2,24 +2,40 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>CRUD Usuarios Tecsup</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios | Tecsup</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
-        body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; background: #f4f4f9; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        input { width: 100%; padding: 8px; margin: 10px 0; box-sizing: border-box; }
-        button { background: #0056b3; color: white; border: none; padding: 10px; cursor: pointer; width: 100%; border-radius: 4px; }
-        button:hover { background: #003d7e; }
-        ul { list-style: none; padding: 0; margin-top: 20px; }
-        li { background: #eee; margin-bottom: 5px; padding: 10px; display: flex; justify-content: space-between; align-items: center; border-radius: 4px; }
-        .btn-del { background: #ff4d4d; width: auto; padding: 5px 10px; }
+        :root { --azul-tecsup: #1c4587; --azul-claro: #4a86e8; --rojo: #e74c3c; --gris: #f4f7f6; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--gris); margin: 0; display: flex; justify-content: center; padding: 20px; }
+        .container { width: 100%; max-width: 600px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-top: 8px solid var(--azul-tecsup); }
+        h2 { color: var(--azul-tecsup); text-align: center; margin-bottom: 25px; }
+        .form-group { margin-bottom: 15px; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        .btn-add { background: var(--azul-tecsup); color: white; border: none; padding: 12px; cursor: pointer; width: 100%; border-radius: 6px; font-weight: bold; transition: 0.3s; }
+        .btn-add:hover { background: var(--azul-claro); }
+        ul { list-style: none; padding: 0; margin-top: 30px; }
+        li { background: white; border: 1px solid #eee; margin-bottom: 10px; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-radius: 8px; transition: 0.2s; }
+        li:hover { transform: scale(1.02); box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+        .user-info b { color: var(--azul-tecsup); display: block; }
+        .user-info span { font-size: 0.9em; color: #666; }
+        .actions button { border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; color: white; }
+        .btn-edit { background: #f39c12; }
+        .btn-del { background: var(--rojo); }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h2>Gestión de Usuarios</h2>
-        <input id="nombre" placeholder="Nombre completo">
-        <input id="email" placeholder="Correo electrónico">
-        <button onclick="agregar()">Registrar Usuario</button>
+    <div class="container">
+        <h2><i class="fas fa-users"></i> Panel de Usuarios</h2>
+        
+        <div class="form-group">
+            <input id="nombre" placeholder="Nombre completo">
+        </div>
+        <div class="form-group">
+            <input id="email" placeholder="Correo electrónico">
+        </div>
+        <button class="btn-add" onclick="agregar()"><i class="fas fa-user-plus"></i> Registrar Usuario</button>
+
         <ul id="lista"></ul>
     </div>
 
@@ -28,32 +44,61 @@
             const res = await fetch('/usuarios');
             const data = await res.json();
             const lista = document.getElementById('lista');
-            lista.innerHTML = data.map(u => 
-                `<li>${u.nombre} - ${u.email} <button class="btn-del" onclick="eliminar(${u.id})">Borrar</button></li>`
-            ).join('');
+            lista.innerHTML = data.map(u => `
+                <li>
+                    <div class="user-info">
+                        <b>${u.nombre}</b>
+                        <span>${u.email}</span>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-edit" onclick="editar(${u.id}, '${u.nombre}', '${u.email}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn-del" onclick="eliminar(${u.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </li>
+            `).join('');
         }
 
         async function agregar() {
             const nombre = document.getElementById('nombre').value;
             const email = document.getElementById('email').value;
-            if(!nombre || !email) return alert("Completa los campos");
+            if(!nombre || !email) return alert("Por favor, llena todos los campos");
 
             await fetch('/usuarios', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({nombre, email})
+                body: JSON.stringify({ nombre, email })
             });
-            document.getElementById('nombre').value = '';
-            document.getElementById('email').value = '';
+            limpiarForm();
             cargar();
         }
 
         async function eliminar(id) {
-            await fetch(`/usuarios/${id}`, { method: 'DELETE' });
-            cargar();
+            if(confirm('¿Estás seguro de eliminar este usuario?')) {
+                await fetch(`/usuarios/${id}`, { method: 'DELETE' });
+                cargar();
+            }
         }
 
-        cargar(); // Cargar al iniciar
+        async function editar(id, nombreAntiguo, emailAntiguo) {
+            const nuevoNombre = prompt("Nuevo nombre:", nombreAntiguo);
+            const nuevoEmail = prompt("Nuevo correo:", emailAntiguo);
+            
+            if (nuevoNombre && nuevoEmail) {
+                await fetch(`/usuarios/${id}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ nombre: nuevoNombre, email: nuevoEmail })
+                });
+                cargar();
+            }
+        }
+
+        function limpiarForm() {
+            document.getElementById('nombre').value = '';
+            document.getElementById('email').value = '';
+        }
+
+        cargar();
     </script>
 </body>
 </html>

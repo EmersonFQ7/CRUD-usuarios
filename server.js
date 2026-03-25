@@ -56,3 +56,19 @@ app.delete('/usuarios/:id', async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Servidor corriendo en puerto ${PORT}`));
+
+// 4. Actualizar un usuario (NUEVO)
+app.put('/usuarios/:id', async (req, res) => {
+    const { id } = req.params;
+    const { nombre, email } = req.body;
+    try {
+        const result = await pool.query(
+            'UPDATE usuarios SET nombre = $1, email = $2 WHERE id = $3 RETURNING *',
+            [nombre, email, id]
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send("Error al actualizar");
+    }
+});
