@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD Usuarios Tecsup</title>
+    <style>
+        body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; background: #f4f4f9; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        input { width: 100%; padding: 8px; margin: 10px 0; box-sizing: border-box; }
+        button { background: #0056b3; color: white; border: none; padding: 10px; cursor: pointer; width: 100%; border-radius: 4px; }
+        button:hover { background: #003d7e; }
+        ul { list-style: none; padding: 0; margin-top: 20px; }
+        li { background: #eee; margin-bottom: 5px; padding: 10px; display: flex; justify-content: space-between; align-items: center; border-radius: 4px; }
+        .btn-del { background: #ff4d4d; width: auto; padding: 5px 10px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Gestión de Usuarios</h2>
+        <input id="nombre" placeholder="Nombre completo">
+        <input id="email" placeholder="Correo electrónico">
+        <button onclick="agregar()">Registrar Usuario</button>
+        <ul id="lista"></ul>
+    </div>
+
+    <script>
+        async function cargar() {
+            const res = await fetch('/usuarios');
+            const data = await res.json();
+            const lista = document.getElementById('lista');
+            lista.innerHTML = data.map(u => 
+                `<li>${u.nombre} - ${u.email} <button class="btn-del" onclick="eliminar(${u.id})">Borrar</button></li>`
+            ).join('');
+        }
+
+        async function agregar() {
+            const nombre = document.getElementById('nombre').value;
+            const email = document.getElementById('email').value;
+            if(!nombre || !email) return alert("Completa los campos");
+
+            await fetch('/usuarios', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({nombre, email})
+            });
+            document.getElementById('nombre').value = '';
+            document.getElementById('email').value = '';
+            cargar();
+        }
+
+        async function eliminar(id) {
+            await fetch(`/usuarios/${id}`, { method: 'DELETE' });
+            cargar();
+        }
+
+        cargar(); // Cargar al iniciar
+    </script>
+</body>
+</html>
